@@ -1,0 +1,1706 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Education Management System</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'DM Sans', sans-serif; }
+    .font-display { font-family: 'Fraunces', serif; }
+    .gradient-bg { background: linear-gradient(135deg, #1e3a5f 0%, #0d1b2a 100%); }
+    .card-gradient { background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%); }
+    .accent-gradient { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fade { animation: fadeIn 0.4s ease-out forwards; }
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: #1e3a5f; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #f59e0b; border-radius: 3px; }
+    .nav-item { transition: all 0.2s ease; }
+    .nav-item:hover { background: rgba(245, 158, 11, 0.1); }
+    .nav-item.active { background: rgba(245, 158, 11, 0.2); border-left: 3px solid #f59e0b; }
+  </style>
+</head>
+<body class="h-full bg-slate-100 overflow-auto">
+  <div id="app" class="h-full w-full"></div>
+
+  <script>
+    // Default configuration
+    const defaultConfig = {
+      platform_name: 'EduManage Pro',
+      welcome_message: 'Welcome to the future of education',
+      background_color: '#0d1b2a',
+      surface_color: '#ffffff',
+      text_color: '#1e293b',
+      primary_action: '#f59e0b',
+      secondary_action: '#1e3a5f'
+    };
+
+    // Application State
+    let config = { ...defaultConfig };
+    let currentUser = null;
+    let currentView = 'login';
+    let allData = [];
+    let isLoading = false;
+
+    // Reference Data (Paradigm A - joined with user data)
+    const referenceCourses = [
+      { id: 'course_1', name: 'Web Development Fundamentals', description: 'Learn HTML, CSS, and JavaScript from scratch', category: 'Technology' },
+      { id: 'course_2', name: 'Data Science with Python', description: 'Master data analysis, visualization, and machine learning', category: 'Technology' },
+      { id: 'course_3', name: 'Digital Marketing Mastery', description: 'SEO, social media, and content marketing strategies', category: 'Business' },
+      { id: 'course_4', name: 'Financial Accounting Basics', description: 'Understanding financial statements and bookkeeping', category: 'Business' },
+      { id: 'course_5', name: 'Creative Writing Workshop', description: 'Develop your storytelling and narrative skills', category: 'Arts' }
+    ];
+
+    const referenceLessons = [
+      { id: 'lesson_1', course_id: 'course_1', title: 'Introduction to HTML', video_url: 'https://example.com/html-intro', notes: 'HTML is the foundation of web pages...' },
+      { id: 'lesson_2', course_id: 'course_1', title: 'CSS Styling Basics', video_url: 'https://example.com/css-basics', notes: 'CSS allows you to style HTML elements...' },
+      { id: 'lesson_3', course_id: 'course_1', title: 'JavaScript Fundamentals', video_url: 'https://example.com/js-fundamentals', notes: 'JavaScript adds interactivity...' },
+      { id: 'lesson_4', course_id: 'course_2', title: 'Python Basics', video_url: 'https://example.com/python-basics', notes: 'Python is a versatile programming language...' },
+      { id: 'lesson_5', course_id: 'course_2', title: 'Data Visualization', video_url: 'https://example.com/data-viz', notes: 'Matplotlib and Seaborn for visualization...' }
+    ];
+
+    const referenceQuizzes = [
+      { id: 'quiz_1', course_id: 'course_1', title: 'HTML Basics Quiz', total_marks: 10 },
+      { id: 'quiz_2', course_id: 'course_1', title: 'CSS Fundamentals Quiz', total_marks: 10 },
+      { id: 'quiz_3', course_id: 'course_2', title: 'Python Basics Quiz', total_marks: 15 }
+    ];
+
+    const referenceQuestions = [
+      { id: 'q1', quiz_id: 'quiz_1', question: 'What does HTML stand for?', options: ['Hyper Text Markup Language', 'High Tech Modern Language', 'Hyper Transfer Markup Language', 'Home Tool Markup Language'], correct: 0 },
+      { id: 'q2', quiz_id: 'quiz_1', question: 'Which tag is used for paragraphs?', options: ['<p>', '<para>', '<text>', '<pg>'], correct: 0 },
+      { id: 'q3', quiz_id: 'quiz_2', question: 'Which property changes text color?', options: ['color', 'text-color', 'font-color', 'text-style'], correct: 0 },
+      { id: 'q4', quiz_id: 'quiz_3', question: 'What is Python?', options: ['A snake', 'A programming language', 'A database', 'An operating system'], correct: 1 }
+    ];
+
+    const referenceAssignments = [
+      { id: 'assign_1', course_id: 'course_1', title: 'Build a Personal Portfolio', description: 'Create a responsive personal portfolio website using HTML and CSS', due_date: '2025-02-15' },
+      { id: 'assign_2', course_id: 'course_2', title: 'Data Analysis Project', description: 'Analyze a dataset of your choice and present findings', due_date: '2025-02-20' }
+    ];
+
+    // Helper Functions
+    function getUsers() {
+      return allData.filter(d => d.type === 'user');
+    }
+
+    function getEnrollments() {
+      return allData.filter(d => d.type === 'enrollment');
+    }
+
+    function getQuizResults() {
+      return allData.filter(d => d.type === 'quiz_result');
+    }
+
+    function getAssignmentSubmissions() {
+      return allData.filter(d => d.type === 'assignment_submission');
+    }
+
+    function getUserEnrollments(userId) {
+      return getEnrollments().filter(e => e.student_id === userId);
+    }
+
+    function getUserQuizResults(userId) {
+      return getQuizResults().filter(r => r.student_id === userId);
+    }
+
+    function getCourseEnrollments(courseId) {
+      return getEnrollments().filter(e => e.course_id === courseId);
+    }
+
+    function generateId() {
+      return Date.now().toString(36) + Math.random().toString(36).substr(2);
+    }
+
+    // Render Functions
+    function render() {
+      const app = document.getElementById('app');
+      
+      if (!currentUser) {
+        app.innerHTML = renderLoginPage();
+      } else {
+        app.innerHTML = renderDashboard();
+      }
+      
+      attachEventListeners();
+    }
+
+    function renderLoginPage() {
+      return `
+        <div class="min-h-full w-full gradient-bg flex items-center justify-center p-4">
+          <div class="w-full max-w-md animate-fade">
+            <div class="text-center mb-8">
+              <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl accent-gradient mb-4">
+                <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+                </svg>
+              </div>
+              <h1 class="font-display text-3xl font-bold text-white mb-2" id="platform-title">${config.platform_name}</h1>
+              <p class="text-slate-300" id="welcome-msg">${config.welcome_message}</p>
+            </div>
+            
+            <div class="card-gradient rounded-2xl shadow-xl p-8">
+              <div class="flex mb-6 bg-slate-100 rounded-lg p-1">
+                <button id="login-tab" class="flex-1 py-2 px-4 rounded-md text-sm font-medium transition-all bg-white shadow text-slate-900">Login</button>
+                <button id="register-tab" class="flex-1 py-2 px-4 rounded-md text-sm font-medium transition-all text-slate-500">Register</button>
+              </div>
+              
+              <form id="auth-form" class="space-y-4">
+                <div id="name-field" class="hidden">
+                  <label class="block text-sm font-medium text-slate-700 mb-1">Full Name</label>
+                  <input type="text" id="name-input" class="w-full px-4 py-3 rounded-lg border border-slate-200 focus:ring-2 focus:ring-amber-500 focus:border-transparent outline-none transition-all" placeholder="Enter your name">
+                </div>
+                
+                <div>
+                  <label class="block text-sm font-medium text-slate-700 mb-1">Email Address</label>
+                  <input type="email" id="email-input" class="w-full px-4 py-3 rounded-lg border border-slate-200 focus:ring-2 focus:ring-amber-500 focus:border-transparent outline-none transition-all" placeholder="Enter your email" required>
+                </div>
+                
+                <div>
+                  <label class="block text-sm font-medium text-slate-700 mb-1">Password</label>
+                  <input type="password" id="password-input" class="w-full px-4 py-3 rounded-lg border border-slate-200 focus:ring-2 focus:ring-amber-500 focus:border-transparent outline-none transition-all" placeholder="Enter your password" required>
+                </div>
+                
+                <div id="role-field" class="hidden">
+                  <label class="block text-sm font-medium text-slate-700 mb-1">Role</label>
+                  <select id="role-select" class="w-full px-4 py-3 rounded-lg border border-slate-200 focus:ring-2 focus:ring-amber-500 focus:border-transparent outline-none transition-all">
+                    <option value="student">Student</option>
+                    <option value="staff">Staff</option>
+                  </select>
+                </div>
+                
+                <button type="submit" id="auth-submit" class="w-full py-3 px-4 rounded-lg font-semibold text-white accent-gradient hover:opacity-90 transition-all">
+                  Sign In
+                </button>
+              </form>
+              
+              <div id="auth-message" class="mt-4 text-center text-sm hidden"></div>
+              
+              <div class="mt-6 pt-6 border-t border-slate-200">
+                <p class="text-center text-sm text-slate-500">Demo Credentials</p>
+                <div class="mt-2 grid grid-cols-3 gap-2 text-xs">
+                  <button class="demo-login p-2 rounded bg-slate-100 hover:bg-slate-200 transition-all" data-email="admin@edu.com" data-password="admin123">
+                    <span class="block font-semibold text-slate-700">Admin</span>
+                    <span class="text-slate-500">admin@edu.com</span>
+                  </button>
+                  <button class="demo-login p-2 rounded bg-slate-100 hover:bg-slate-200 transition-all" data-email="staff@edu.com" data-password="staff123">
+                    <span class="block font-semibold text-slate-700">Staff</span>
+                    <span class="text-slate-500">staff@edu.com</span>
+                  </button>
+                  <button class="demo-login p-2 rounded bg-slate-100 hover:bg-slate-200 transition-all" data-email="student@edu.com" data-password="student123">
+                    <span class="block font-semibold text-slate-700">Student</span>
+                    <span class="text-slate-500">student@edu.com</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDashboard() {
+      return `
+        <div class="h-full w-full flex">
+          <!-- Sidebar -->
+          <aside class="w-64 gradient-bg flex flex-col custom-scrollbar overflow-y-auto flex-shrink-0">
+            <div class="p-6 border-b border-slate-700">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl accent-gradient flex items-center justify-center">
+                  <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+                  </svg>
+                </div>
+                <div>
+                  <h2 class="font-display text-lg font-bold text-white" id="sidebar-title">${config.platform_name}</h2>
+                  <span class="text-xs text-amber-400 capitalize">${currentUser.role} Portal</span>
+                </div>
+              </div>
+            </div>
+            
+            <nav class="flex-1 p-4">
+              <ul class="space-y-1">
+                ${getNavItems()}
+              </ul>
+            </nav>
+            
+            <div class="p-4 border-t border-slate-700">
+              <div class="flex items-center gap-3 mb-3">
+                <div class="w-10 h-10 rounded-full bg-amber-500 flex items-center justify-center text-white font-semibold">
+                  ${currentUser.name.charAt(0).toUpperCase()}
+                </div>
+                <div class="flex-1 min-w-0">
+                  <p class="text-sm font-medium text-white truncate">${currentUser.name}</p>
+                  <p class="text-xs text-slate-400 truncate">${currentUser.email}</p>
+                </div>
+              </div>
+              <button id="logout-btn" class="w-full py-2 px-3 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-700 transition-all flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+                </svg>
+                Sign Out
+              </button>
+            </div>
+          </aside>
+          
+          <!-- Main Content -->
+          <main class="flex-1 overflow-y-auto bg-slate-50">
+            <div class="p-6 lg:p-8">
+              ${renderMainContent()}
+            </div>
+          </main>
+        </div>
+      `;
+    }
+
+    function getNavItems() {
+      const items = {
+        student: [
+          { id: 'dashboard', icon: 'home', label: 'Dashboard' },
+          { id: 'courses', icon: 'book', label: 'My Courses' },
+          { id: 'browse-courses', icon: 'search', label: 'Browse Courses' },
+          { id: 'quizzes', icon: 'clipboard', label: 'Quizzes' },
+          { id: 'assignments', icon: 'document', label: 'Assignments' },
+          { id: 'progress', icon: 'chart', label: 'My Progress' }
+        ],
+        staff: [
+          { id: 'dashboard', icon: 'home', label: 'Dashboard' },
+          { id: 'manage-courses', icon: 'book', label: 'Manage Courses' },
+          { id: 'create-quiz', icon: 'clipboard', label: 'Create Quiz' },
+          { id: 'assignments', icon: 'document', label: 'Assignments' },
+          { id: 'students', icon: 'users', label: 'Students' },
+          { id: 'analytics', icon: 'chart', label: 'Analytics' }
+        ],
+        admin: [
+          { id: 'dashboard', icon: 'home', label: 'Dashboard' },
+          { id: 'users', icon: 'users', label: 'Manage Users' },
+          { id: 'courses', icon: 'book', label: 'All Courses' },
+          { id: 'enrollments', icon: 'clipboard', label: 'Enrollments' },
+          { id: 'analytics', icon: 'chart', label: 'Platform Analytics' },
+          { id: 'settings', icon: 'cog', label: 'Settings' }
+        ]
+      };
+
+      const icons = {
+        home: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>',
+        book: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>',
+        search: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>',
+        clipboard: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path>',
+        document: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>',
+        chart: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>',
+        users: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path>',
+        cog: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>'
+      };
+
+      return items[currentUser.role].map(item => `
+        <li>
+          <button class="nav-btn nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 text-sm ${currentView === item.id ? 'active' : ''}" data-view="${item.id}">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">${icons[item.icon]}</svg>
+            ${item.label}
+          </button>
+        </li>
+      `).join('');
+    }
+
+    function renderMainContent() {
+      switch(currentView) {
+        case 'dashboard':
+          return renderDashboardContent();
+        case 'courses':
+        case 'browse-courses':
+          return renderCoursesContent();
+        case 'manage-courses':
+          return renderManageCoursesContent();
+        case 'quizzes':
+          return renderQuizzesContent();
+        case 'create-quiz':
+          return renderCreateQuizContent();
+        case 'assignments':
+          return renderAssignmentsContent();
+        case 'progress':
+          return renderProgressContent();
+        case 'students':
+          return renderStudentsContent();
+        case 'analytics':
+          return renderAnalyticsContent();
+        case 'users':
+          return renderUsersContent();
+        case 'enrollments':
+          return renderEnrollmentsContent();
+        case 'settings':
+          return renderSettingsContent();
+        default:
+          return renderDashboardContent();
+      }
+    }
+
+    function renderDashboardContent() {
+      const users = getUsers();
+      const enrollments = getEnrollments();
+      const results = getQuizResults();
+      
+      if (currentUser.role === 'student') {
+        const myEnrollments = getUserEnrollments(currentUser.email);
+        const myResults = getUserQuizResults(currentUser.email);
+        const avgScore = myResults.length > 0 
+          ? Math.round(myResults.reduce((acc, r) => acc + (r.score || 0), 0) / myResults.length) 
+          : 0;
+        
+        return `
+          <div class="animate-fade">
+            <div class="mb-8">
+              <h1 class="font-display text-2xl font-bold text-slate-900">Welcome back, ${currentUser.name}!</h1>
+              <p class="text-slate-500 mt-1">Track your learning progress and continue where you left off.</p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+              ${renderStatCard('Enrolled Courses', myEnrollments.length, 'book', 'bg-blue-500')}
+              ${renderStatCard('Quizzes Taken', myResults.length, 'clipboard', 'bg-green-500')}
+              ${renderStatCard('Average Score', avgScore + '%', 'chart', 'bg-purple-500')}
+              ${renderStatCard('Assignments', getAssignmentSubmissions().filter(a => a.student_id === currentUser.email).length, 'document', 'bg-amber-500')}
+            </div>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                <h3 class="font-semibold text-slate-900 mb-4">My Enrolled Courses</h3>
+                ${myEnrollments.length > 0 ? `
+                  <div class="space-y-3">
+                    ${myEnrollments.slice(0, 4).map(e => {
+                      const course = referenceCourses.find(c => c.id === e.course_id);
+                      return course ? `
+                        <div class="flex items-center gap-3 p-3 rounded-lg bg-slate-50">
+                          <div class="w-10 h-10 rounded-lg bg-amber-100 flex items-center justify-center">
+                            <svg class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+                            </svg>
+                          </div>
+                          <div class="flex-1">
+                            <p class="font-medium text-slate-900">${course.name}</p>
+                            <p class="text-sm text-slate-500">${course.category}</p>
+                          </div>
+                        </div>
+                      ` : '';
+                    }).join('')}
+                  </div>
+                ` : '<p class="text-slate-500 text-center py-8">No enrolled courses yet. Browse courses to get started!</p>'}
+              </div>
+              
+              <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                <h3 class="font-semibold text-slate-900 mb-4">Recent Quiz Results</h3>
+                ${myResults.length > 0 ? `
+                  <div class="space-y-3">
+                    ${myResults.slice(-4).reverse().map(r => {
+                      const quiz = referenceQuizzes.find(q => q.id === r.quiz_id);
+                      return quiz ? `
+                        <div class="flex items-center justify-between p-3 rounded-lg bg-slate-50">
+                          <div>
+                            <p class="font-medium text-slate-900">${quiz.title}</p>
+                            <p class="text-sm text-slate-500">${new Date(r.date).toLocaleDateString()}</p>
+                          </div>
+                          <span class="px-3 py-1 rounded-full text-sm font-semibold ${r.score >= 70 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">${r.score}%</span>
+                        </div>
+                      ` : '';
+                    }).join('')}
+                  </div>
+                ` : '<p class="text-slate-500 text-center py-8">No quiz results yet. Take a quiz to see your progress!</p>'}
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (currentUser.role === 'staff') {
+        const studentCount = users.filter(u => u.role === 'student').length;
+        
+        return `
+          <div class="animate-fade">
+            <div class="mb-8">
+              <h1 class="font-display text-2xl font-bold text-slate-900">Staff Dashboard</h1>
+              <p class="text-slate-500 mt-1">Manage your courses, quizzes, and track student performance.</p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+              ${renderStatCard('Total Courses', referenceCourses.length, 'book', 'bg-blue-500')}
+              ${renderStatCard('Total Students', studentCount, 'users', 'bg-green-500')}
+              ${renderStatCard('Active Quizzes', referenceQuizzes.length, 'clipboard', 'bg-purple-500')}
+              ${renderStatCard('Enrollments', enrollments.length, 'chart', 'bg-amber-500')}
+            </div>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                <h3 class="font-semibold text-slate-900 mb-4">Course Enrollments</h3>
+                <div class="space-y-3">
+                  ${referenceCourses.slice(0, 4).map(course => {
+                    const count = getCourseEnrollments(course.id).length;
+                    return `
+                      <div class="flex items-center justify-between p-3 rounded-lg bg-slate-50">
+                        <span class="font-medium text-slate-900">${course.name}</span>
+                        <span class="px-3 py-1 rounded-full bg-blue-100 text-blue-700 text-sm font-semibold">${count} students</span>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+              
+              <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                <h3 class="font-semibold text-slate-900 mb-4">Recent Activity</h3>
+                <div class="space-y-3">
+                  ${results.slice(-4).reverse().map(r => {
+                    const quiz = referenceQuizzes.find(q => q.id === r.quiz_id);
+                    return `
+                      <div class="flex items-center justify-between p-3 rounded-lg bg-slate-50">
+                        <div>
+                          <p class="font-medium text-slate-900">${r.student_id}</p>
+                          <p class="text-sm text-slate-500">${quiz ? quiz.title : 'Quiz'}</p>
+                        </div>
+                        <span class="px-3 py-1 rounded-full text-sm font-semibold ${r.score >= 70 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">${r.score}%</span>
+                      </div>
+                    `;
+                  }).join('') || '<p class="text-slate-500 text-center py-4">No recent activity</p>'}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      } else {
+        // Admin dashboard
+        const studentCount = users.filter(u => u.role === 'student').length;
+        const staffCount = users.filter(u => u.role === 'staff').length;
+        
+        return `
+          <div class="animate-fade">
+            <div class="mb-8">
+              <h1 class="font-display text-2xl font-bold text-slate-900">Admin Dashboard</h1>
+              <p class="text-slate-500 mt-1">Platform overview and management tools.</p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+              ${renderStatCard('Total Users', users.length, 'users', 'bg-blue-500')}
+              ${renderStatCard('Students', studentCount, 'users', 'bg-green-500')}
+              ${renderStatCard('Staff', staffCount, 'users', 'bg-purple-500')}
+              ${renderStatCard('Enrollments', enrollments.length, 'chart', 'bg-amber-500')}
+            </div>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                <h3 class="font-semibold text-slate-900 mb-4">User Distribution</h3>
+                <div class="space-y-4">
+                  <div>
+                    <div class="flex justify-between text-sm mb-1">
+                      <span class="text-slate-600">Students</span>
+                      <span class="font-medium">${studentCount}</span>
+                    </div>
+                    <div class="h-3 bg-slate-100 rounded-full overflow-hidden">
+                      <div class="h-full bg-green-500 rounded-full" style="width: ${users.length > 0 ? (studentCount / users.length * 100) : 0}%"></div>
+                    </div>
+                  </div>
+                  <div>
+                    <div class="flex justify-between text-sm mb-1">
+                      <span class="text-slate-600">Staff</span>
+                      <span class="font-medium">${staffCount}</span>
+                    </div>
+                    <div class="h-3 bg-slate-100 rounded-full overflow-hidden">
+                      <div class="h-full bg-purple-500 rounded-full" style="width: ${users.length > 0 ? (staffCount / users.length * 100) : 0}%"></div>
+                    </div>
+                  </div>
+                  <div>
+                    <div class="flex justify-between text-sm mb-1">
+                      <span class="text-slate-600">Admins</span>
+                      <span class="font-medium">${users.filter(u => u.role === 'admin').length}</span>
+                    </div>
+                    <div class="h-3 bg-slate-100 rounded-full overflow-hidden">
+                      <div class="h-full bg-blue-500 rounded-full" style="width: ${users.length > 0 ? (users.filter(u => u.role === 'admin').length / users.length * 100) : 0}%"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+              <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                <h3 class="font-semibold text-slate-900 mb-4">Quick Actions</h3>
+                <div class="grid grid-cols-2 gap-3">
+                  <button class="nav-btn p-4 rounded-lg bg-slate-50 hover:bg-slate-100 transition-all text-left" data-view="users">
+                    <svg class="w-6 h-6 text-blue-500 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"></path>
+                    </svg>
+                    <span class="font-medium text-slate-900">Manage Users</span>
+                  </button>
+                  <button class="nav-btn p-4 rounded-lg bg-slate-50 hover:bg-slate-100 transition-all text-left" data-view="courses">
+                    <svg class="w-6 h-6 text-green-500 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+                    </svg>
+                    <span class="font-medium text-slate-900">View Courses</span>
+                  </button>
+                  <button class="nav-btn p-4 rounded-lg bg-slate-50 hover:bg-slate-100 transition-all text-left" data-view="enrollments">
+                    <svg class="w-6 h-6 text-purple-500 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                    </svg>
+                    <span class="font-medium text-slate-900">Enrollments</span>
+                  </button>
+                  <button class="nav-btn p-4 rounded-lg bg-slate-50 hover:bg-slate-100 transition-all text-left" data-view="analytics">
+                    <svg class="w-6 h-6 text-amber-500 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                    </svg>
+                    <span class="font-medium text-slate-900">Analytics</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function renderStatCard(title, value, icon, bgColor) {
+      const icons = {
+        book: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>',
+        clipboard: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>',
+        chart: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>',
+        document: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>',
+        users: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path>'
+      };
+      
+      return `
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+          <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl ${bgColor} flex items-center justify-center">
+              <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">${icons[icon]}</svg>
+            </div>
+            <div>
+              <p class="text-sm text-slate-500">${title}</p>
+              <p class="text-2xl font-bold text-slate-900">${value}</p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCoursesContent() {
+      const myEnrollments = currentUser.role === 'student' ? getUserEnrollments(currentUser.email) : [];
+      const enrolledCourseIds = myEnrollments.map(e => e.course_id);
+      const showBrowse = currentView === 'browse-courses' || currentUser.role !== 'student';
+      
+      return `
+        <div class="animate-fade">
+          <div class="mb-8">
+            <h1 class="font-display text-2xl font-bold text-slate-900">${showBrowse ? 'Browse Courses' : 'My Courses'}</h1>
+            <p class="text-slate-500 mt-1">${showBrowse ? 'Discover and enroll in new courses' : 'Continue learning from your enrolled courses'}</p>
+          </div>
+          
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            ${referenceCourses.map(course => {
+              const isEnrolled = enrolledCourseIds.includes(course.id);
+              const lessons = referenceLessons.filter(l => l.course_id === course.id);
+              const quizzes = referenceQuizzes.filter(q => q.course_id === course.id);
+              
+              if (!showBrowse && !isEnrolled) return '';
+              
+              return `
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden hover:shadow-md transition-all">
+                  <div class="h-32 accent-gradient flex items-center justify-center">
+                    <svg class="w-16 h-16 text-white/30" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+                    </svg>
+                  </div>
+                  <div class="p-5">
+                    <span class="inline-block px-2 py-1 rounded text-xs font-medium bg-slate-100 text-slate-600 mb-2">${course.category}</span>
+                    <h3 class="font-semibold text-slate-900 mb-2">${course.name}</h3>
+                    <p class="text-sm text-slate-500 mb-4 line-clamp-2">${course.description}</p>
+                    <div class="flex items-center gap-4 text-sm text-slate-500 mb-4">
+                      <span class="flex items-center gap-1">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                        </svg>
+                        ${lessons.length} lessons
+                      </span>
+                      <span class="flex items-center gap-1">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                        </svg>
+                        ${quizzes.length} quizzes
+                      </span>
+                    </div>
+                    ${currentUser.role === 'student' ? `
+                      ${isEnrolled ? `
+                        <button class="view-course-btn w-full py-2 px-4 rounded-lg font-medium text-white bg-green-500 hover:bg-green-600 transition-all" data-course="${course.id}">
+                          Continue Learning
+                        </button>
+                      ` : `
+                        <button class="enroll-btn w-full py-2 px-4 rounded-lg font-medium text-white accent-gradient hover:opacity-90 transition-all" data-course="${course.id}">
+                          Enroll Now
+                        </button>
+                      `}
+                    ` : `
+                      <button class="view-course-btn w-full py-2 px-4 rounded-lg font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition-all" data-course="${course.id}">
+                        View Details
+                      </button>
+                    `}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderManageCoursesContent() {
+      return `
+        <div class="animate-fade">
+          <div class="mb-8">
+            <h1 class="font-display text-2xl font-bold text-slate-900">Manage Courses</h1>
+            <p class="text-slate-500 mt-1">View and manage course content and materials.</p>
+          </div>
+          
+          <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full">
+                <thead class="bg-slate-50 border-b border-slate-200">
+                  <tr>
+                    <th class="text-left px-6 py-4 text-sm font-semibold text-slate-900">Course Name</th>
+                    <th class="text-left px-6 py-4 text-sm font-semibold text-slate-900">Category</th>
+                    <th class="text-left px-6 py-4 text-sm font-semibold text-slate-900">Lessons</th>
+                    <th class="text-left px-6 py-4 text-sm font-semibold text-slate-900">Quizzes</th>
+                    <th class="text-left px-6 py-4 text-sm font-semibold text-slate-900">Enrollments</th>
+                    <th class="text-left px-6 py-4 text-sm font-semibold text-slate-900">Actions</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  ${referenceCourses.map(course => {
+                    const lessons = referenceLessons.filter(l => l.course_id === course.id);
+                    const quizzes = referenceQuizzes.filter(q => q.course_id === course.id);
+                    const enrollments = getCourseEnrollments(course.id);
+                    
+                    return `
+                      <tr class="hover:bg-slate-50">
+                        <td class="px-6 py-4">
+                          <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-lg bg-amber-100 flex items-center justify-center">
+                              <svg class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+                              </svg>
+                            </div>
+                            <span class="font-medium text-slate-900">${course.name}</span>
+                          </div>
+                        </td>
+                        <td class="px-6 py-4">
+                          <span class="px-2 py-1 rounded text-xs font-medium bg-slate-100 text-slate-600">${course.category}</span>
+                        </td>
+                        <td class="px-6 py-4 text-slate-600">${lessons.length}</td>
+                        <td class="px-6 py-4 text-slate-600">${quizzes.length}</td>
+                        <td class="px-6 py-4">
+                          <span class="px-2 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-700">${enrollments.length} students</span>
+                        </td>
+                        <td class="px-6 py-4">
+                          <button class="text-amber-600 hover:text-amber-700 font-medium text-sm">Manage</button>
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderQuizzesContent() {
+      const myEnrollments = getUserEnrollments(currentUser.email);
+      const enrolledCourseIds = myEnrollments.map(e => e.course_id);
+      const availableQuizzes = referenceQuizzes.filter(q => enrolledCourseIds.includes(q.course_id));
+      const myResults = getUserQuizResults(currentUser.email);
+      const completedQuizIds = myResults.map(r => r.quiz_id);
+      
+      return `
+        <div class="animate-fade">
+          <div class="mb-8">
+            <h1 class="font-display text-2xl font-bold text-slate-900">Quizzes</h1>
+            <p class="text-slate-500 mt-1">Test your knowledge with course quizzes.</p>
+          </div>
+          
+          ${availableQuizzes.length > 0 ? `
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              ${availableQuizzes.map(quiz => {
+                const course = referenceCourses.find(c => c.id === quiz.course_id);
+                const questions = referenceQuestions.filter(q => q.quiz_id === quiz.id);
+                const isCompleted = completedQuizIds.includes(quiz.id);
+                const result = myResults.find(r => r.quiz_id === quiz.id);
+                
+                return `
+                  <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 hover:shadow-md transition-all">
+                    <div class="flex items-start justify-between mb-4">
+                      <div class="w-12 h-12 rounded-xl bg-purple-100 flex items-center justify-center">
+                        <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path>
+                        </svg>
+                      </div>
+                      ${isCompleted ? `
+                        <span class="px-2 py-1 rounded-full text-xs font-semibold ${result.score >= 70 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">
+                          ${result.score}%
+                        </span>
+                      ` : `
+                        <span class="px-2 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-700">Not taken</span>
+                      `}
+                    </div>
+                    <h3 class="font-semibold text-slate-900 mb-1">${quiz.title}</h3>
+                    <p class="text-sm text-slate-500 mb-4">${course ? course.name : 'Course'}</p>
+                    <div class="flex items-center gap-4 text-sm text-slate-500 mb-4">
+                      <span>${questions.length} questions</span>
+                      <span>${quiz.total_marks} marks</span>
+                    </div>
+                    <button class="start-quiz-btn w-full py-2 px-4 rounded-lg font-medium ${isCompleted ? 'text-slate-700 bg-slate-100 hover:bg-slate-200' : 'text-white accent-gradient hover:opacity-90'} transition-all" data-quiz="${quiz.id}">
+                      ${isCompleted ? 'Retake Quiz' : 'Start Quiz'}
+                    </button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          ` : `
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-12 text-center">
+              <svg class="w-16 h-16 text-slate-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+              </svg>
+              <h3 class="font-semibold text-slate-900 mb-2">No Quizzes Available</h3>
+              <p class="text-slate-500 mb-4">Enroll in courses to access quizzes.</p>
+              <button class="nav-btn py-2 px-4 rounded-lg font-medium text-white accent-gradient" data-view="browse-courses">Browse Courses</button>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderCreateQuizContent() {
+      return `
+        <div class="animate-fade">
+          <div class="mb-8">
+            <h1 class="font-display text-2xl font-bold text-slate-900">Create Quiz</h1>
+            <p class="text-slate-500 mt-1">Create and manage quizzes for your courses.</p>
+          </div>
+          
+          <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 mb-6">
+            <h3 class="font-semibold text-slate-900 mb-4">Existing Quizzes</h3>
+            <div class="space-y-3">
+              ${referenceQuizzes.map(quiz => {
+                const course = referenceCourses.find(c => c.id === quiz.course_id);
+                const questions = referenceQuestions.filter(q => q.quiz_id === quiz.id);
+                return `
+                  <div class="flex items-center justify-between p-4 rounded-lg bg-slate-50">
+                    <div class="flex items-center gap-3">
+                      <div class="w-10 h-10 rounded-lg bg-purple-100 flex items-center justify-center">
+                        <svg class="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                        </svg>
+                      </div>
+                      <div>
+                        <p class="font-medium text-slate-900">${quiz.title}</p>
+                        <p class="text-sm text-slate-500">${course ? course.name : 'Course'} • ${questions.length} questions</p>
+                      </div>
+                    </div>
+                    <button class="px-3 py-1.5 rounded-lg text-sm font-medium text-amber-600 hover:bg-amber-50 transition-all">Edit</button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+          
+          <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+            <p class="text-slate-500 text-center py-8">
+              <svg class="w-12 h-12 text-slate-300 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+              </svg>
+              Quiz creation feature coming soon!<br>
+              <span class="text-sm">Currently using reference quizzes for demonstration.</span>
+            </p>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAssignmentsContent() {
+      const myEnrollments = getUserEnrollments(currentUser.email);
+      const enrolledCourseIds = myEnrollments.map(e => e.course_id);
+      const myAssignments = currentUser.role === 'student' 
+        ? referenceAssignments.filter(a => enrolledCourseIds.includes(a.course_id))
+        : referenceAssignments;
+      const submissions = getAssignmentSubmissions();
+      
+      return `
+        <div class="animate-fade">
+          <div class="mb-8">
+            <h1 class="font-display text-2xl font-bold text-slate-900">Assignments</h1>
+            <p class="text-slate-500 mt-1">${currentUser.role === 'student' ? 'View and submit your assignments.' : 'Manage and grade student assignments.'}</p>
+          </div>
+          
+          ${myAssignments.length > 0 ? `
+            <div class="space-y-4">
+              ${myAssignments.map(assignment => {
+                const course = referenceCourses.find(c => c.id === assignment.course_id);
+                const mySubmission = submissions.find(s => s.assignment_id === assignment.id && s.student_id === currentUser.email);
+                const isOverdue = new Date(assignment.due_date) < new Date();
+                
+                return `
+                  <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                    <div class="flex items-start justify-between">
+                      <div class="flex-1">
+                        <div class="flex items-center gap-3 mb-2">
+                          <h3 class="font-semibold text-slate-900">${assignment.title}</h3>
+                          ${mySubmission ? `
+                            <span class="px-2 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-700">Submitted</span>
+                          ` : isOverdue ? `
+                            <span class="px-2 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-700">Overdue</span>
+                          ` : `
+                            <span class="px-2 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-700">Pending</span>
+                          `}
+                        </div>
+                        <p class="text-sm text-slate-500 mb-3">${course ? course.name : 'Course'}</p>
+                        <p class="text-slate-600 mb-4">${assignment.description}</p>
+                        <div class="flex items-center gap-4 text-sm">
+                          <span class="flex items-center gap-1 text-slate-500">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                            </svg>
+                            Due: ${new Date(assignment.due_date).toLocaleDateString()}
+                          </span>
+                          ${mySubmission && mySubmission.grade ? `
+                            <span class="flex items-center gap-1 font-semibold text-green-600">
+                              Grade: ${mySubmission.grade}
+                            </span>
+                          ` : ''}
+                        </div>
+                      </div>
+                      ${currentUser.role === 'student' && !mySubmission ? `
+                        <button class="submit-assignment-btn px-4 py-2 rounded-lg font-medium text-white accent-gradient hover:opacity-90 transition-all" data-assignment="${assignment.id}">
+                          Submit
+                        </button>
+                      ` : ''}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          ` : `
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-12 text-center">
+              <svg class="w-16 h-16 text-slate-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+              </svg>
+              <h3 class="font-semibold text-slate-900 mb-2">No Assignments</h3>
+              <p class="text-slate-500">Enroll in courses to see assignments.</p>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderProgressContent() {
+      const myEnrollments = getUserEnrollments(currentUser.email);
+      const myResults = getUserQuizResults(currentUser.email);
+      const mySubmissions = getAssignmentSubmissions().filter(s => s.student_id === currentUser.email);
+      
+      const totalQuizzes = myEnrollments.reduce((acc, e) => {
+        return acc + referenceQuizzes.filter(q => q.course_id === e.course_id).length;
+      }, 0);
+      
+      const avgScore = myResults.length > 0 
+        ? Math.round(myResults.reduce((acc, r) => acc + (r.score || 0), 0) / myResults.length) 
+        : 0;
+      
+      return `
+        <div class="animate-fade">
+          <div class="mb-8">
+            <h1 class="font-display text-2xl font-bold text-slate-900">My Progress</h1>
+            <p class="text-slate-500 mt-1">Track your learning journey and achievements.</p>
+          </div>
+          
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 text-center">
+              <div class="w-16 h-16 rounded-full bg-blue-100 flex items-center justify-center mx-auto mb-4">
+                <span class="text-2xl font-bold text-blue-600">${myEnrollments.length}</span>
+              </div>
+              <h3 class="font-semibold text-slate-900 mb-1">Courses Enrolled</h3>
+              <p class="text-sm text-slate-500">Active courses</p>
+            </div>
+            
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 text-center">
+              <div class="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mx-auto mb-4">
+                <span class="text-2xl font-bold text-green-600">${myResults.length}/${totalQuizzes}</span>
+              </div>
+              <h3 class="font-semibold text-slate-900 mb-1">Quizzes Completed</h3>
+              <p class="text-sm text-slate-500">Of available quizzes</p>
+            </div>
+            
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 text-center">
+              <div class="w-16 h-16 rounded-full bg-purple-100 flex items-center justify-center mx-auto mb-4">
+                <span class="text-2xl font-bold text-purple-600">${avgScore}%</span>
+              </div>
+              <h3 class="font-semibold text-slate-900 mb-1">Average Score</h3>
+              <p class="text-sm text-slate-500">Across all quizzes</p>
+            </div>
+          </div>
+          
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+              <h3 class="font-semibold text-slate-900 mb-4">Course Progress</h3>
+              ${myEnrollments.length > 0 ? `
+                <div class="space-y-4">
+                  ${myEnrollments.map(e => {
+                    const course = referenceCourses.find(c => c.id === e.course_id);
+                    const courseQuizzes = referenceQuizzes.filter(q => q.course_id === e.course_id);
+                    const completedQuizzes = myResults.filter(r => courseQuizzes.map(q => q.id).includes(r.quiz_id));
+                    const progress = courseQuizzes.length > 0 ? Math.round((completedQuizzes.length / courseQuizzes.length) * 100) : 0;
+                    
+                    return course ? `
+                      <div>
+                        <div class="flex justify-between text-sm mb-2">
+                          <span class="font-medium text-slate-900">${course.name}</span>
+                          <span class="text-slate-500">${progress}%</span>
+                        </div>
+                        <div class="h-2 bg-slate-100 rounded-full overflow-hidden">
+                          <div class="h-full bg-amber-500 rounded-full transition-all" style="width: ${progress}%"></div>
+                        </div>
+                      </div>
+                    ` : '';
+                  }).join('')}
+                </div>
+              ` : '<p class="text-slate-500 text-center py-4">No enrolled courses yet.</p>'}
+            </div>
+            
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+              <h3 class="font-semibold text-slate-900 mb-4">Recent Activity</h3>
+              ${myResults.length > 0 ? `
+                <div class="space-y-3">
+                  ${myResults.slice(-5).reverse().map(r => {
+                    const quiz = referenceQuizzes.find(q => q.id === r.quiz_id);
+                    return `
+                      <div class="flex items-center justify-between p-3 rounded-lg bg-slate-50">
+                        <div>
+                          <p class="font-medium text-slate-900">${quiz ? quiz.title : 'Quiz'}</p>
+                          <p class="text-sm text-slate-500">${new Date(r.date).toLocaleDateString()}</p>
+                        </div>
+                        <span class="px-3 py-1 rounded-full text-sm font-semibold ${r.score >= 70 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">${r.score}%</span>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              ` : '<p class="text-slate-500 text-center py-4">No quiz results yet.</p>'}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStudentsContent() {
+      const students = getUsers().filter(u => u.role === 'student');
+      const enrollments = getEnrollments();
+      const results = getQuizResults();
+      
+      return `
+        <div class="animate-fade">
+          <div class="mb-8">
+            <h1 class="font-display text-2xl font-bold text-slate-900">Students</h1>
+            <p class="text-slate-500 mt-1">View and manage student performance.</p>
+          </div>
+          
+          <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full">
+                <thead class="bg-slate-50 border-b border-slate-200">
+                  <tr>
+                    <th class="text-left px-6 py-4 text-sm font-semibold text-slate-900">Student</th>
+                    <th class="text-left px-6 py-4 text-sm font-semibold text-slate-900">Email</th>
+                    <th class="text-left px-6 py-4 text-sm font-semibold text-slate-900">Courses</th>
+                    <th class="text-left px-6 py-4 text-sm font-semibold text-slate-900">Quizzes</th>
+                    <th class="text-left px-6 py-4 text-sm font-semibold text-slate-900">Avg Score</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  ${students.length > 0 ? students.map(student => {
+                    const studentEnrollments = enrollments.filter(e => e.student_id === student.email);
+                    const studentResults = results.filter(r => r.student_id === student.email);
+                    const avgScore = studentResults.length > 0 
+                      ? Math.round(studentResults.reduce((acc, r) => acc + (r.score || 0), 0) / studentResults.length) 
+                      : 0;
+                    
+                    return `
+                      <tr class="hover:bg-slate-50">
+                        <td class="px-6 py-4">
+                          <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 rounded-full bg-amber-500 flex items-center justify-center text-white font-semibold text-sm">
+                              ${student.name.charAt(0).toUpperCase()}
+                            </div>
+                            <span class="font-medium text-slate-900">${student.name}</span>
+                          </div>
+                        </td>
+                        <td class="px-6 py-4 text-slate-600">${student.email}</td>
+                        <td class="px-6 py-4">
+                          <span class="px-2 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-700">${studentEnrollments.length}</span>
+                        </td>
+                        <td class="px-6 py-4 text-slate-600">${studentResults.length}</td>
+                        <td class="px-6 py-4">
+                          <span class="px-2 py-1 rounded-full text-xs font-semibold ${avgScore >= 70 ? 'bg-green-100 text-green-700' : avgScore > 0 ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600'}">${avgScore}%</span>
+                        </td>
+                      </tr>
+                    `;
+                  }).join('') : `
+                    <tr>
+                      <td colspan="5" class="px-6 py-8 text-center text-slate-500">No students registered yet.</td>
+                    </tr>
+                  `}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAnalyticsContent() {
+      const users = getUsers();
+      const enrollments = getEnrollments();
+      const results = getQuizResults();
+      
+      const courseStats = referenceCourses.map(course => {
+        const courseEnrollments = enrollments.filter(e => e.course_id === course.id);
+        const courseQuizzes = referenceQuizzes.filter(q => q.course_id === course.id);
+        const courseResults = results.filter(r => courseQuizzes.map(q => q.id).includes(r.quiz_id));
+        const avgScore = courseResults.length > 0 
+          ? Math.round(courseResults.reduce((acc, r) => acc + (r.score || 0), 0) / courseResults.length) 
+          : 0;
+        
+        return {
+          ...course,
+          enrollments: courseEnrollments.length,
+          avgScore
+        };
+      });
+      
+      return `
+        <div class="animate-fade">
+          <div class="mb-8">
+            <h1 class="font-display text-2xl font-bold text-slate-900">${currentUser.role === 'admin' ? 'Platform Analytics' : 'Analytics'}</h1>
+            <p class="text-slate-500 mt-1">Overview of platform performance and statistics.</p>
+          </div>
+          
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            ${renderStatCard('Total Users', users.length, 'users', 'bg-blue-500')}
+            ${renderStatCard('Total Enrollments', enrollments.length, 'clipboard', 'bg-green-500')}
+            ${renderStatCard('Quizzes Taken', results.length, 'chart', 'bg-purple-500')}
+            ${renderStatCard('Courses', referenceCourses.length, 'book', 'bg-amber-500')}
+          </div>
+          
+          <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+            <h3 class="font-semibold text-slate-900 mb-4">Course Performance</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full">
+                <thead class="bg-slate-50 border-b border-slate-200">
+                  <tr>
+                    <th class="text-left px-4 py-3 text-sm font-semibold text-slate-900">Course</th>
+                    <th class="text-left px-4 py-3 text-sm font-semibold text-slate-900">Category</th>
+                    <th class="text-left px-4 py-3 text-sm font-semibold text-slate-900">Enrollments</th>
+                    <th class="text-left px-4 py-3 text-sm font-semibold text-slate-900">Avg Score</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  ${courseStats.map(course => `
+                    <tr class="hover:bg-slate-50">
+                      <td class="px-4 py-3 font-medium text-slate-900">${course.name}</td>
+                      <td class="px-4 py-3">
+                        <span class="px-2 py-1 rounded text-xs font-medium bg-slate-100 text-slate-600">${course.category}</span>
+                      </td>
+                      <td class="px-4 py-3">
+                        <span class="px-2 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-700">${course.enrollments}</span>
+                      </td>
+                      <td class="px-4 py-3">
+                        <span class="px-2 py-1 rounded-full text-xs font-semibold ${course.avgScore >= 70 ? 'bg-green-100 text-green-700' : course.avgScore > 0 ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600'}">${course.avgScore}%</span>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderUsersContent() {
+      const users = getUsers();
+      
+      return `
+        <div class="animate-fade">
+          <div class="flex items-center justify-between mb-8">
+            <div>
+              <h1 class="font-display text-2xl font-bold text-slate-900">Manage Users</h1>
+              <p class="text-slate-500 mt-1">View and manage all platform users.</p>
+            </div>
+          </div>
+          
+          <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full">
+                <thead class="bg-slate-50 border-b border-slate-200">
+                  <tr>
+                    <th class="text-left px-6 py-4 text-sm font-semibold text-slate-900">User</th>
+                    <th class="text-left px-6 py-4 text-sm font-semibold text-slate-900">Email</th>
+                    <th class="text-left px-6 py-4 text-sm font-semibold text-slate-900">Role</th>
+                    <th class="text-left px-6 py-4 text-sm font-semibold text-slate-900">Actions</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  ${users.length > 0 ? users.map(user => `
+                    <tr class="hover:bg-slate-50">
+                      <td class="px-6 py-4">
+                        <div class="flex items-center gap-3">
+                          <div class="w-8 h-8 rounded-full ${user.role === 'admin' ? 'bg-blue-500' : user.role === 'staff' ? 'bg-purple-500' : 'bg-amber-500'} flex items-center justify-center text-white font-semibold text-sm">
+                            ${user.name.charAt(0).toUpperCase()}
+                          </div>
+                          <span class="font-medium text-slate-900">${user.name}</span>
+                        </div>
+                      </td>
+                      <td class="px-6 py-4 text-slate-600">${user.email}</td>
+                      <td class="px-6 py-4">
+                        <span class="px-2 py-1 rounded-full text-xs font-semibold capitalize ${user.role === 'admin' ? 'bg-blue-100 text-blue-700' : user.role === 'staff' ? 'bg-purple-100 text-purple-700' : 'bg-green-100 text-green-700'}">${user.role}</span>
+                      </td>
+                      <td class="px-6 py-4">
+                        <button class="delete-user-btn text-red-600 hover:text-red-700 font-medium text-sm" data-user="${user.__backendId}">Remove</button>
+                      </td>
+                    </tr>
+                  `).join('') : `
+                    <tr>
+                      <td colspan="4" class="px-6 py-8 text-center text-slate-500">No users registered yet. Users will appear here after registration.</td>
+                    </tr>
+                  `}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderEnrollmentsContent() {
+      const enrollments = getEnrollments();
+      
+      return `
+        <div class="animate-fade">
+          <div class="mb-8">
+            <h1 class="font-display text-2xl font-bold text-slate-900">Enrollments</h1>
+            <p class="text-slate-500 mt-1">View all course enrollments across the platform.</p>
+          </div>
+          
+          <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full">
+                <thead class="bg-slate-50 border-b border-slate-200">
+                  <tr>
+                    <th class="text-left px-6 py-4 text-sm font-semibold text-slate-900">Student</th>
+                    <th class="text-left px-6 py-4 text-sm font-semibold text-slate-900">Course</th>
+                    <th class="text-left px-6 py-4 text-sm font-semibold text-slate-900">Enrolled Date</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  ${enrollments.length > 0 ? enrollments.map(enrollment => {
+                    const course = referenceCourses.find(c => c.id === enrollment.course_id);
+                    return `
+                      <tr class="hover:bg-slate-50">
+                        <td class="px-6 py-4 text-slate-900">${enrollment.student_id}</td>
+                        <td class="px-6 py-4">
+                          <span class="font-medium text-slate-900">${course ? course.name : 'Unknown Course'}</span>
+                        </td>
+                        <td class="px-6 py-4 text-slate-600">${new Date(enrollment.enrollment_date).toLocaleDateString()}</td>
+                      </tr>
+                    `;
+                  }).join('') : `
+                    <tr>
+                      <td colspan="3" class="px-6 py-8 text-center text-slate-500">No enrollments yet.</td>
+                    </tr>
+                  `}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSettingsContent() {
+      return `
+        <div class="animate-fade">
+          <div class="mb-8">
+            <h1 class="font-display text-2xl font-bold text-slate-900">Settings</h1>
+            <p class="text-slate-500 mt-1">Configure platform settings and preferences.</p>
+          </div>
+          
+          <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+            <h3 class="font-semibold text-slate-900 mb-4">Platform Information</h3>
+            <div class="space-y-4">
+              <div class="flex items-center justify-between py-3 border-b border-slate-100">
+                <span class="text-slate-600">Platform Name</span>
+                <span class="font-medium text-slate-900">${config.platform_name}</span>
+              </div>
+              <div class="flex items-center justify-between py-3 border-b border-slate-100">
+                <span class="text-slate-600">Total Courses</span>
+                <span class="font-medium text-slate-900">${referenceCourses.length}</span>
+              </div>
+              <div class="flex items-center justify-between py-3 border-b border-slate-100">
+                <span class="text-slate-600">Total Users</span>
+                <span class="font-medium text-slate-900">${getUsers().length}</span>
+              </div>
+              <div class="flex items-center justify-between py-3">
+                <span class="text-slate-600">Data Persistence</span>
+                <span class="px-2 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-700">Enabled</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Event Listeners
+    function attachEventListeners() {
+      // Login/Register tabs
+      const loginTab = document.getElementById('login-tab');
+      const registerTab = document.getElementById('register-tab');
+      const nameField = document.getElementById('name-field');
+      const roleField = document.getElementById('role-field');
+      const authSubmit = document.getElementById('auth-submit');
+      
+      let isRegisterMode = false;
+      
+      if (loginTab) {
+        loginTab.addEventListener('click', () => {
+          isRegisterMode = false;
+          loginTab.classList.add('bg-white', 'shadow', 'text-slate-900');
+          loginTab.classList.remove('text-slate-500');
+          registerTab.classList.remove('bg-white', 'shadow', 'text-slate-900');
+          registerTab.classList.add('text-slate-500');
+          nameField.classList.add('hidden');
+          roleField.classList.add('hidden');
+          authSubmit.textContent = 'Sign In';
+        });
+      }
+      
+      if (registerTab) {
+        registerTab.addEventListener('click', () => {
+          isRegisterMode = true;
+          registerTab.classList.add('bg-white', 'shadow', 'text-slate-900');
+          registerTab.classList.remove('text-slate-500');
+          loginTab.classList.remove('bg-white', 'shadow', 'text-slate-900');
+          loginTab.classList.add('text-slate-500');
+          nameField.classList.remove('hidden');
+          roleField.classList.remove('hidden');
+          authSubmit.textContent = 'Create Account';
+        });
+      }
+      
+      // Auth form
+      const authForm = document.getElementById('auth-form');
+      if (authForm) {
+        authForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const email = document.getElementById('email-input').value.trim();
+          const password = document.getElementById('password-input').value;
+          const name = document.getElementById('name-input')?.value.trim();
+          const role = document.getElementById('role-select')?.value;
+          const messageEl = document.getElementById('auth-message');
+          
+          if (isRegisterMode) {
+            // Register
+            if (!name) {
+              showMessage(messageEl, 'Please enter your name', 'error');
+              return;
+            }
+            
+            const existingUser = getUsers().find(u => u.email === email);
+            if (existingUser) {
+              showMessage(messageEl, 'Email already registered', 'error');
+              return;
+            }
+            
+            if (allData.length >= 999) {
+              showMessage(messageEl, 'Maximum users reached', 'error');
+              return;
+            }
+            
+            authSubmit.disabled = true;
+            authSubmit.textContent = 'Creating...';
+            
+            const result = await window.dataSdk.create({
+              type: 'user',
+              name,
+              email,
+              password,
+              role: role || 'student'
+            });
+            
+            authSubmit.disabled = false;
+            authSubmit.textContent = 'Create Account';
+            
+            if (result.isOk) {
+              showMessage(messageEl, 'Account created! You can now login.', 'success');
+              loginTab.click();
+            } else {
+              showMessage(messageEl, 'Registration failed. Please try again.', 'error');
+            }
+          } else {
+            // Login
+            let user = getUsers().find(u => u.email === email && u.password === password);
+            
+            // Check demo accounts
+            if (!user) {
+              if (email === 'admin@edu.com' && password === 'admin123') {
+                user = { name: 'Admin User', email: 'admin@edu.com', role: 'admin' };
+              } else if (email === 'staff@edu.com' && password === 'staff123') {
+                user = { name: 'Staff User', email: 'staff@edu.com', role: 'staff' };
+              } else if (email === 'student@edu.com' && password === 'student123') {
+                user = { name: 'Demo Student', email: 'student@edu.com', role: 'student' };
+              }
+            }
+            
+            if (user) {
+              currentUser = user;
+              currentView = 'dashboard';
+              render();
+            } else {
+              showMessage(messageEl, 'Invalid email or password', 'error');
+            }
+          }
+        });
+      }
+      
+      // Demo login buttons
+      document.querySelectorAll('.demo-login').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const email = btn.dataset.email;
+          const password = btn.dataset.password;
+          document.getElementById('email-input').value = email;
+          document.getElementById('password-input').value = password;
+        });
+      });
+      
+      // Logout
+      const logoutBtn = document.getElementById('logout-btn');
+      if (logoutBtn) {
+        logoutBtn.addEventListener('click', () => {
+          currentUser = null;
+          currentView = 'login';
+          render();
+        });
+      }
+      
+      // Navigation
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const view = btn.dataset.view;
+          if (view) {
+            currentView = view;
+            render();
+          }
+        });
+      });
+      
+      // Enroll button
+      document.querySelectorAll('.enroll-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const courseId = btn.dataset.course;
+          
+          if (allData.length >= 999) {
+            return;
+          }
+          
+          btn.disabled = true;
+          btn.textContent = 'Enrolling...';
+          
+          const result = await window.dataSdk.create({
+            type: 'enrollment',
+            student_id: currentUser.email,
+            course_id: courseId,
+            enrollment_date: new Date().toISOString()
+          });
+          
+          if (result.isOk) {
+            render();
+          } else {
+            btn.disabled = false;
+            btn.textContent = 'Enroll Now';
+          }
+        });
+      });
+      
+      // Start quiz
+      document.querySelectorAll('.start-quiz-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const quizId = btn.dataset.quiz;
+          startQuiz(quizId);
+        });
+      });
+      
+      // Submit assignment
+      document.querySelectorAll('.submit-assignment-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const assignmentId = btn.dataset.assignment;
+          
+          if (allData.length >= 999) {
+            return;
+          }
+          
+          btn.disabled = true;
+          btn.textContent = 'Submitting...';
+          
+          const result = await window.dataSdk.create({
+            type: 'assignment_submission',
+            assignment_id: assignmentId,
+            student_id: currentUser.email,
+            submission: 'Submitted via platform',
+            submitted_date: new Date().toISOString(),
+            status: 'submitted'
+          });
+          
+          if (result.isOk) {
+            render();
+          } else {
+            btn.disabled = false;
+            btn.textContent = 'Submit';
+          }
+        });
+      });
+      
+      // Delete user (admin)
+      document.querySelectorAll('.delete-user-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const userId = btn.dataset.user;
+          const user = allData.find(d => d.__backendId === userId);
+          
+          if (user) {
+            btn.textContent = 'Removing...';
+            btn.disabled = true;
+            
+            const result = await window.dataSdk.delete(user);
+            
+            if (!result.isOk) {
+              btn.textContent = 'Remove';
+              btn.disabled = false;
+            }
+          }
+        });
+      });
+    }
+    
+    function showMessage(el, message, type) {
+      if (el) {
+        el.textContent = message;
+        el.className = `mt-4 text-center text-sm ${type === 'error' ? 'text-red-600' : 'text-green-600'}`;
+        el.classList.remove('hidden');
+        setTimeout(() => el.classList.add('hidden'), 3000);
+      }
+    }
+    
+    function startQuiz(quizId) {
+      const quiz = referenceQuizzes.find(q => q.id === quizId);
+      const questions = referenceQuestions.filter(q => q.quiz_id === quizId);
+      
+      if (!quiz || questions.length === 0) return;
+      
+      const app = document.getElementById('app');
+      let currentQuestion = 0;
+      let answers = {};
+      
+      function renderQuizQuestion() {
+        const q = questions[currentQuestion];
+        app.innerHTML = `
+          <div class="min-h-full w-full gradient-bg flex items-center justify-center p-4">
+            <div class="w-full max-w-2xl animate-fade">
+              <div class="bg-white rounded-2xl shadow-xl overflow-hidden">
+                <div class="p-6 border-b border-slate-200">
+                  <div class="flex items-center justify-between mb-4">
+                    <h2 class="font-display text-xl font-bold text-slate-900">${quiz.title}</h2>
+                    <span class="px-3 py-1 rounded-full text-sm font-medium bg-amber-100 text-amber-700">Question ${currentQuestion + 1}/${questions.length}</span>
+                  </div>
+                  <div class="h-2 bg-slate-100 rounded-full overflow-hidden">
+                    <div class="h-full bg-amber-500 rounded-full transition-all" style="width: ${((currentQuestion + 1) / questions.length) * 100}%"></div>
+                  </div>
+                </div>
+                
+                <div class="p-6">
+                  <h3 class="text-lg font-medium text-slate-900 mb-6">${q.question}</h3>
+                  <div class="space-y-3">
+                    ${q.options.map((opt, i) => `
+                      <button class="quiz-option w-full p-4 rounded-lg border-2 text-left transition-all ${answers[q.id] === i ? 'border-amber-500 bg-amber-50' : 'border-slate-200 hover:border-slate-300'}" data-question="${q.id}" data-option="${i}">
+                        <span class="inline-flex items-center justify-center w-6 h-6 rounded-full ${answers[q.id] === i ? 'bg-amber-500 text-white' : 'bg-slate-100 text-slate-600'} text-sm font-medium mr-3">${String.fromCharCode(65 + i)}</span>
+                        ${opt}
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+                
+                <div class="p-6 border-t border-slate-200 flex justify-between">
+                  ${currentQuestion > 0 ? `
+                    <button id="prev-question" class="px-4 py-2 rounded-lg font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition-all">Previous</button>
+                  ` : '<div></div>'}
+                  ${currentQuestion < questions.length - 1 ? `
+                    <button id="next-question" class="px-4 py-2 rounded-lg font-medium text-white accent-gradient hover:opacity-90 transition-all">Next</button>
+                  ` : `
+                    <button id="submit-quiz" class="px-6 py-2 rounded-lg font-medium text-white bg-green-500 hover:bg-green-600 transition-all">Submit Quiz</button>
+                  `}
+                </div>
+              </div>
+              
+              <button id="exit-quiz" class="mt-4 w-full py-2 text-slate-400 hover:text-white transition-all text-sm">Exit Quiz</button>
+            </div>
+          </div>
+        `;
+        
+        // Option selection
+        document.querySelectorAll('.quiz-option').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const qId = btn.dataset.question;
+            const option = parseInt(btn.dataset.option);
+            answers[qId] = option;
+            renderQuizQuestion();
+          });
+        });
+        
+        // Navigation
+        document.getElementById('prev-question')?.addEventListener('click', () => {
+          currentQuestion--;
+          renderQuizQuestion();
+        });
+        
+        document.getElementById('next-question')?.addEventListener('click', () => {
+          currentQuestion++;
+          renderQuizQuestion();
+        });
+        
+        document.getElementById('exit-quiz')?.addEventListener('click', () => {
+          currentView = 'quizzes';
+          render();
+        });
+        
+        // Submit quiz
+        document.getElementById('submit-quiz')?.addEventListener('click', async () => {
+          let correct = 0;
+          questions.forEach(q => {
+            if (answers[q.id] === q.correct) correct++;
+          });
+          
+          const score = Math.round((correct / questions.length) * 100);
+          
+          if (allData.length >= 999) {
+            return;
+          }
+          
+          const submitBtn = document.getElementById('submit-quiz');
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'Saving...';
+          
+          await window.dataSdk.create({
+            type: 'quiz_result',
+            student_id: currentUser.email,
+            quiz_id: quizId,
+            score,
+            date: new Date().toISOString()
+          });
+          
+          // Show results
+          app.innerHTML = `
+            <div class="min-h-full w-full gradient-bg flex items-center justify-center p-4">
+              <div class="w-full max-w-md text-center animate-fade">
+                <div class="w-24 h-24 rounded-full ${score >= 70 ? 'bg-green-500' : 'bg-red-500'} flex items-center justify-center mx-auto mb-6">
+                  <span class="text-3xl font-bold text-white">${score}%</span>
+                </div>
+                <h2 class="font-display text-2xl font-bold text-white mb-2">${score >= 70 ? 'Great Job!' : 'Keep Practicing!'}</h2>
+                <p class="text-slate-300 mb-8">You got ${correct} out of ${questions.length} questions correct.</p>
+                <button id="back-to-quizzes" class="px-6 py-3 rounded-lg font-semibold text-white accent-gradient hover:opacity-90 transition-all">Back to Quizzes</button>
+              </div>
+            </div>
+          `;
+          
+          document.getElementById('back-to-quizzes').addEventListener('click', () => {
+            currentView = 'quizzes';
+            render();
+          });
+        });
+      }
+      
+      renderQuizQuestion();
+    }
+
+    // Data SDK Handler
+    const dataHandler = {
+      onDataChanged(data) {
+        allData = data;
+        if (currentUser) {
+          render();
+        }
+      }
+    };
+
+    // Element SDK Implementation
+    async function onConfigChange(newConfig) {
+      Object.assign(config, newConfig);
+      
+      const platformTitle = document.getElementById('platform-title');
+      if (platformTitle) platformTitle.textContent = config.platform_name;
+      
+      const sidebarTitle = document.getElementById('sidebar-title');
+      if (sidebarTitle) sidebarTitle.textContent = config.platform_name;
+      
+      const welcomeMsg = document.getElementById('welcome-msg');
+      if (welcomeMsg) welcomeMsg.textContent = config.welcome_message;
+    }
+
+    // Initialize
+    async function init() {
+      // Initialize Element SDK
+      if (window.elementSdk) {
+        window.elementSdk.init({
+          defaultConfig,
+          onConfigChange,
+          mapToCapabilities: (cfg) => ({
+            recolorables: [
+              {
+                get: () => cfg.background_color || defaultConfig.background_color,
+                set: (v) => { cfg.background_color = v; window.elementSdk.setConfig({ background_color: v }); }
+              },
+              {
+                get: () => cfg.surface_color || defaultConfig.surface_color,
+                set: (v) => { cfg.surface_color = v; window.elementSdk.setConfig({ surface_color: v }); }
+              },
+              {
+                get: () => cfg.text_color || defaultConfig.text_color,
+                set: (v) => { cfg.text_color = v; window.elementSdk.setConfig({ text_color: v }); }
+              },
+              {
+                get: () => cfg.primary_action || defaultConfig.primary_action,
+                set: (v) => { cfg.primary_action = v; window.elementSdk.setConfig({ primary_action: v }); }
+              },
+              {
+                get: () => cfg.secondary_action || defaultConfig.secondary_action,
+                set: (v) => { cfg.secondary_action = v; window.elementSdk.setConfig({ secondary_action: v }); }
+              }
+            ],
+            borderables: [],
+            fontEditable: undefined,
+            fontSizeable: undefined
+          }),
+          mapToEditPanelValues: (cfg) => new Map([
+            ['platform_name', cfg.platform_name || defaultConfig.platform_name],
+            ['welcome_message', cfg.welcome_message || defaultConfig.welcome_message]
+          ])
+        });
+      }
+
+      // Initialize Data SDK
+      if (window.dataSdk) {
+        const result = await window.dataSdk.init(dataHandler);
+        if (!result.isOk) {
+          console.error('Failed to initialize Data SDK');
+        }
+      }
+
+      render();
+    }
+
+    init();
+  </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9cfb6853758fc784',t:'MTc3MTM5NTUxMC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
